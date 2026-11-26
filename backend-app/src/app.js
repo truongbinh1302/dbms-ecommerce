@@ -32,6 +32,7 @@ const afterSalesRoutes = require('./routes/afterSales.routes');
 const notificationRoutes = require('./routes/notification.routes');
 const assistantRoutes = require('./routes/assistant.routes');
 const settingsRoutes = require('./routes/settings.routes');
+const seoRoutes = require('./routes/seo.route');
 
 const app = express();
 
@@ -110,6 +111,8 @@ app.use('/api/v1/notifications', notificationRoutes);
 app.use('/api/v1/assistant', assistantRoutes);
 app.use('/api/v1/auctions', require('./routes/auction.routes'));
 app.use('/api/v1/settings', settingsRoutes);
+// Trang sản phẩm có meta/JSON-LD trong HTML ban đầu, sitemap.xml, robots.txt (nginx chuyển tới).
+app.use(seoRoutes);
 
 app.use((req, res) => {
   res.status(404).json({ success: false, message: 'Route not found' });

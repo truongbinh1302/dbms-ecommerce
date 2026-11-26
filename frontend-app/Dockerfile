@@ -8,6 +8,9 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
+# Mã đo lường GA4 (G-XXXXXXX). Để trống thì không tải gtag.js và không gửi sự kiện ra ngoài.
+ARG VITE_GA4_MEASUREMENT_ID=
+ENV VITE_GA4_MEASUREMENT_ID=${VITE_GA4_MEASUREMENT_ID}
 RUN npm run build
 
 FROM ${NGINX_IMAGE}

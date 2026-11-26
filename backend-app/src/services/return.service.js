@@ -4,7 +4,7 @@ const inventoryService = require('./inventory.service');
 const notificationService = require('./notification.service');
 
 /*
-  Đổi trả theo Chính sách đổi trả (#/chinh-sach/doi-tra):
+  Đổi trả theo Chính sách đổi trả (/chinh-sach/doi-tra):
   - Khách gửi yêu cầu từ trang đơn hàng trong RETURN_DAYS ngày kể từ khi đơn được giao
     (Orders.DeliveredAt), cho các lý do: lỗi do nhà sản xuất, giao sai, khác mô tả.
   - Tổng số lượng yêu cầu của một sản phẩm (trừ yêu cầu bị từ chối hoặc khách tự huỷ) không vượt số đã mua.

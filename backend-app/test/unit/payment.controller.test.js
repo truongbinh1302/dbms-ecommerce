@@ -158,7 +158,7 @@ test('trình duyệt quay về từ VNPay được chuyển tới trang đơn h�
   };
   await controller.vnpayReturn({ query: { vnp_TxnRef: '9_1', vnp_ResponseCode: '00', utm: 'x' }, headers: {} }, res);
 
-  assert.deepEqual(redirectedTo, { status: 302, url: 'http://localhost:5173/#/don-hang/9?ket-qua=00' });
+  assert.deepEqual(redirectedTo, { status: 302, url: 'http://localhost:5173/don-hang/9?ket-qua=00' });
   // Chỉ tham số vnp_* được đưa vào kiểm tra chữ ký.
   assert.deepEqual(Object.keys(verified).sort(), ['vnp_ResponseCode', 'vnp_TxnRef']);
 });
@@ -172,5 +172,5 @@ test('chữ ký sai ở trang return: chuyển về danh sách đơn kèm báo l
     redirectedTo = url;
   };
   await controller.vnpayReturn({ query: { vnp_TxnRef: '9_1' }, headers: {} }, res);
-  assert.equal(redirectedTo, 'http://localhost:5173/#/don-hang?ket-qua=chu-ky-sai');
+  assert.equal(redirectedTo, 'http://localhost:5173/don-hang?ket-qua=chu-ky-sai');
 });

@@ -70,6 +70,7 @@ export function mapApiProductToStoreProduct(product) {
 
   return {
     id,
+    slug: product.slug || product.Slug || '',
     name: product.name || product.Name || `Sản phẩm #${id}`,
     brand,
     price,
@@ -93,4 +94,11 @@ export function mapApiProductToStoreProduct(product) {
     priceInsight: product.priceInsight || null,
     isGenerated: Boolean(product.isGenerated),
   }
+}
+
+/** URL chuẩn của trang sản phẩm: /san-pham/12-amd-ryzen-5-9600x (khớp canonical do máy chủ đặt). */
+export function productPath(product) {
+  const id = Number(product?.id ?? product?.productId ?? product?.ProductID)
+  const slug = product?.slug || product?.Slug || ''
+  return slug ? `/san-pham/${id}-${slug}` : `/san-pham/${id}`
 }
