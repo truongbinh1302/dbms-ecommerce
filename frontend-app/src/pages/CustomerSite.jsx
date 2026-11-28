@@ -28,7 +28,21 @@ import useStoreInfo from '../hooks/useStoreInfo'
 import useDocumentTitle from '../hooks/useDocumentTitle'
 import CompareBar from '../components/CompareBar'
 import ErrorBoundary from '../components/ErrorBoundary'
-import { mapApiProductToStoreProduct, normalizeText } from '../utils/productMapping'
+import { mapApiProductToStoreProduct, normalizeText, productPath } from '../utils/productMapping'
+import useSeoMeta from '../hooks/useSeoMeta'
+import { initAnalytics, trackAddToCart, trackPageView } from '../utils/analytics'
+
+// Trang riêng tư hoặc trang kết quả tìm kiếm nội bộ: không cho lập chỉ mục (Chương 2, Bảng 2.3).
+const NOINDEX_SECTIONS = ['tim-kiem', 'thanh-toan', 'don-hang', 'tai-khoan', 'yeu-thich', 'so-sanh', 'bao-gia']
+const DEFAULT_DESCRIPTION = 'BinhTinhStore bán linh kiện PC, laptop và phụ kiện: xem thông số, giá thực trả, tồn kho, bảo hành và kiểm tra tương thích trước khi mua.'
+const SECTION_DESCRIPTIONS = {
+  'build-pc': 'Tự chọn linh kiện và kiểm tra tương thích socket, chuẩn RAM, công suất nguồn trước khi mua tại BinhTinhStore.',
+  'kiem-tra-may': 'Nhập cấu hình máy để biết nên nâng cấp RAM, SSD nào phù hợp và máy chạy được những tác vụ gì.',
+  'dau-gia': 'Đấu giá RAM và linh kiện có số lượng giới hạn tại BinhTinhStore.',
+  'dich-vu': 'Dịch vụ sau bán của BinhTinhStore: lắp đặt tại nhà, thu cũ đổi mới, theo dõi yêu cầu.',
+  'bao-hanh': 'Tra cứu bảo hành linh kiện theo số serial tại BinhTinhStore.',
+}
+initAnalytics()
 
 const CART_STORAGE_KEY = 'binhtinhstore-cart'
 const VIEWED_STORAGE_KEY = 'binhtinhstore-viewed'
@@ -614,6 +628,7 @@ export default function CustomerSite({ onOpenAdmin, onOpenProductManagement, isA
       return [...currentCart, { id: product.id, quantity: Math.min(99, amount) }]
     })
     if (openDrawer) setCartOpen(true)
+    trackAddToCart(product, amount)
     showToast(`Đã thêm “${product.name}” vào giỏ hàng.`)
   }
 
@@ -678,7 +693,7 @@ export default function CustomerSite({ onOpenAdmin, onOpenProductManagement, isA
     if (isApiProductId(product.id)) {
       markAsViewed(product.id)
       rememberProducts([product])
-      navigate(`/san-pham/${product.id}`)
+      navigate(productPath(product))
     } else {
       handleQuickView(product)
     }
@@ -768,8 +783,8 @@ export default function CustomerSite({ onOpenAdmin, onOpenProductManagement, isA
     }
   }
 
-  // Trang con theo hash: #/san-pham/:id, #/tim-kiem?q=, #/thanh-toan, #/don-hang, #/don-hang/:id,
-  // #/build-pc, #/bao-gia/:code, #/bao-hanh.
+  // Trang con theo đường dẫn: /san-pham/:id-:slug, /tim-kiem?q=, /thanh-toan, /don-hang, /don-hang/:id,
+  // /build-pc, /bao-gia/:code, /bao-hanh.
   const routeSection = route.segments[0] || ''
   const routeId = Number.parseInt(route.segments[1] || '', 10)
   const routePage = Math.max(1, Number.parseInt(route.query.get('trang') || '1', 10) || 1)
@@ -794,6 +809,17 @@ export default function CustomerSite({ onOpenAdmin, onOpenProductManagement, isA
     'yeu-thich': 'Sản phẩm yêu thích',
   }
   useDocumentTitle(routeSection === 'san-pham' ? null : SECTION_TITLES[routeSection] || '')
+  // Meta theo trang (trang sản phẩm tự đặt trong ProductDetailPage). Trang riêng tư và kết quả tìm kiếm: noindex.
+  const privateSection = NOINDEX_SECTIONS.includes(routeSection)
+  useSeoMeta(routeSection === 'san-pham' ? {} : {
+    robots: privateSection ? 'noindex, follow' : 'index, follow',
+    canonicalPath: privateSection ? null : route.path,
+    description: SECTION_DESCRIPTIONS[routeSection] || DEFAULT_DESCRIPTION,
+  })
+  // GA4 page_view mỗi lần đổi trang (SPA không tải lại trang).
+  useEffect(() => {
+    trackPageView(route.path)
+  }, [route.path])
 
   if (routeSection === 'san-pham' && routeId > 0) {
     routeContent = (
@@ -1063,12 +1089,12 @@ export default function CustomerSite({ onOpenAdmin, onOpenProductManagement, isA
               {currentUser ? (
                 <div className="flex min-h-14 items-center gap-2 rounded-2xl bg-white/10 px-3 text-white">
                   <StoreGlyph name="user" className="size-5 shrink-0" />
-                  <a href="#/tai-khoan" title="Tài khoản của tôi" className="min-w-0 hover:underline">
+                  <a href="/tai-khoan" title="Tài khoản của tôi" className="min-w-0 hover:underline">
                     <div className="text-xs font-medium uppercase tracking-[0.18em] text-white">Xin chào</div>
                     <div className="text-sm font-bold truncate max-w-[100px]">{currentUser.fullName || currentUser.email}</div>
                   </a>
                   <a
-                    href="#/don-hang"
+                    href="/don-hang"
                     title="Đơn hàng của tôi"
                     className="ml-1 flex h-8 shrink-0 items-center justify-center rounded-xl bg-red-800/60 px-2 text-xs font-bold text-white transition hover:bg-red-800"
                   >

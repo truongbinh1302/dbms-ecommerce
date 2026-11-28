@@ -2,7 +2,9 @@ import { Suspense, lazy, useCallback, useEffect, useState } from 'react'
 import StoreGlyph from '../components/StoreGlyph'
 import { fetchProduct } from '../api/client'
 import { formatCurrency } from '../utils/format'
-import { mapApiProductToStoreProduct } from '../utils/productMapping'
+import { mapApiProductToStoreProduct, productPath } from '../utils/productMapping'
+import useSeoMeta from '../hooks/useSeoMeta'
+import { trackViewItem } from '../utils/analytics'
 import PageMessage from '../components/PageMessage'
 import PriceHistory from '../components/PriceHistory'
 import ProductReviews from '../components/ProductReviews'
@@ -76,6 +78,12 @@ export default function ProductDetailPage({ productId, onAddToCart, onBuyNow, on
         const product = mapApiProductToStoreProduct(data)
         setState({ id: productId, product, error: '' })
         if (onProductLoaded) onProductLoaded(product)
+        // Đưa thanh địa chỉ về URL chuẩn (/san-pham/12 → /san-pham/12-ten-san-pham), không thêm lịch sử.
+        const canonical = productPath(product)
+        if (window.location.pathname !== canonical) {
+          window.history.replaceState(window.history.state, '', `${canonical}${window.location.search}`)
+        }
+        trackViewItem(product)
       })
       .catch((err) => {
         if (!cancelled) setState({ id: productId, product: null, error: err.message || 'Không tải được sản phẩm' })
@@ -89,6 +97,11 @@ export default function ProductDetailPage({ productId, onAddToCart, onBuyNow, on
   const loading = state.id !== productId
   const product = loading ? null : state.product
   useDocumentTitle(product ? product.name : 'Sản phẩm')
+  useSeoMeta(loading ? {} : product ? {
+    description: [product.description, product.specs.slice(0, 3).join(', ')].filter(Boolean).join(' · ').slice(0, 160),
+    canonicalPath: productPath(product),
+    robots: product.isGenerated ? 'noindex' : 'index, follow',
+  } : { robots: 'noindex', canonicalPath: null })
   // Điểm và số đánh giá: lấy từ khối đánh giá (tính trên mọi đánh giá đang hiện), chưa có thì dùng số trong bảng Products.
   const stats = reviewStats.id === productId ? reviewStats.stats : null
   const totalReviews = stats ? Number(stats.total_reviews || 0) : Number(product?.reviews || 0)

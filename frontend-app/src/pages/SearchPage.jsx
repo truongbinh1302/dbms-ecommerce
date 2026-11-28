@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import ProductCard from '../components/ProductCard'
 import PageMessage from '../components/PageMessage'
 import { fetchProducts } from '../api/client'
-import { hrefFor } from '../hooks/useHashRoute'
+import { trackSearch } from '../utils/analytics'
+import { hrefFor, navigate } from '../hooks/useHashRoute'
 import { mapApiProductToStoreProduct } from '../utils/productMapping'
 
 const PAGE_SIZE = 24
@@ -88,6 +89,8 @@ export default function SearchPage({
           error: '',
         })
         if (onProductsLoaded) onProductsLoaded(items)
+        // Chỉ ghi sự kiện search ở trang đầu, kèm số kết quả để đo tỷ lệ tìm không thấy.
+        if (page === 1) trackSearch(query, result.pagination?.totalItems ?? items.length)
       })
       .catch((err) => {
         if (!cancelled) setState({ key: requestKey, items: [], total: 0, totalPages: 0, error: err.message })
@@ -119,7 +122,7 @@ export default function SearchPage({
             <select
               value={filters.price}
               onChange={(event) => {
-                window.location.hash = searchHref(query, sort, 1, { ...filters, price: event.target.value })
+                navigate(searchHref(query, sort, 1, { ...filters, price: event.target.value }))
               }}
               className="rounded-xl border border-slate-200 px-3 py-2"
             >
@@ -131,7 +134,7 @@ export default function SearchPage({
               type="checkbox"
               checked={filters.inStock}
               onChange={(event) => {
-                window.location.hash = searchHref(query, sort, 1, { ...filters, inStock: event.target.checked })
+                navigate(searchHref(query, sort, 1, { ...filters, inStock: event.target.checked }))
               }}
             />
             Chỉ hàng còn
@@ -141,7 +144,7 @@ export default function SearchPage({
             <select
               value={sort}
               onChange={(event) => {
-                window.location.hash = searchHref(query, event.target.value, 1, filters)
+                navigate(searchHref(query, event.target.value, 1, filters))
               }}
               className="rounded-xl border border-slate-200 px-3 py-2"
             >

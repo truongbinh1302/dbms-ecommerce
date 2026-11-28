@@ -1,6 +1,7 @@
 import StoreGlyph from './StoreGlyph'
 import { toggleCompare, useCompareItems } from '../hooks/useCompare'
 import { classNames, formatCurrency } from '../utils/format'
+import { productPath } from '../utils/productMapping'
 
 // "Nên mua lúc nào?": chỉ hiện nhãn trên thẻ khi giá đang tốt so với 90 ngày qua.
 const PRICE_BADGES = {
@@ -152,7 +153,22 @@ export default function ProductCard({
       <div className="mt-4 flex flex-1 flex-col">
         <div className="space-y-3">
           <div>
-            <h3 className="line-clamp-2 text-lg font-extrabold leading-snug text-slate-900">{product.name}</h3>
+            <h3 className="line-clamp-2 text-lg font-extrabold leading-snug text-slate-900">
+              {/* Thẻ <a href> thật để Googlebot đi theo được tới trang sản phẩm (cả thẻ vẫn bấm được như cũ). */}
+              {Number(product.id) > 0 ? (
+                <a
+                  href={productPath(product)}
+                  className="hover:text-red-600"
+                  onClick={(event) => {
+                    event.preventDefault()
+                    event.stopPropagation()
+                    onView(product)
+                  }}
+                >
+                  {product.name}
+                </a>
+              ) : product.name}
+            </h3>
             <div className="mt-2 flex items-center gap-2 text-sm text-slate-700">
               {product.reviews > 0 ? (
                 <>

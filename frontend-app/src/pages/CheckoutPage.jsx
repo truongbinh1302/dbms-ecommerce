@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import PageMessage from '../components/PageMessage'
 import PriceSummary, { VoucherField } from '../components/PriceSummary'
 import {
@@ -11,6 +11,7 @@ import {
 import { hrefFor, navigate } from '../hooks/useHashRoute'
 import useStoreInfo, { deliveryDays } from '../hooks/useStoreInfo'
 import { formatCurrency } from '../utils/format'
+import { trackBeginCheckout } from '../utils/analytics'
 
 const EMPTY_ADDRESS = { recipientName: '', phone: '', province: '', ward: '', street: '' }
 
@@ -97,6 +98,14 @@ export default function CheckoutPage({
       cancelled = true
     }
   }, [userId, touched])
+
+  // GA4 begin_checkout: một lần mỗi lần vào trang, khi giỏ đã có báo giá hợp lệ từ máy chủ.
+  const checkoutTracked = useRef(false)
+  useEffect(() => {
+    if (checkoutTracked.current || !quote || cartItems.length === 0) return
+    checkoutTracked.current = true
+    trackBeginCheckout(cartItems, quote.total)
+  }, [quote, cartItems])
 
   const quoteLines = new Map((quote?.items || []).map((line) => [Number(line.productId), line]))
 

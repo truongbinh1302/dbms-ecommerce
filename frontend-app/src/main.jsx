@@ -6,7 +6,7 @@ import ErrorBoundary from './components/ErrorBoundary'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <ErrorBoundary fullPage homeHref="#/">
+    <ErrorBoundary fullPage homeHref="/">
       <App />
     </ErrorBoundary>
   </StrictMode>,

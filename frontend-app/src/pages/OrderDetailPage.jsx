@@ -5,6 +5,7 @@ import { cancelMyOrder, createVNPayPaymentLink, fetchOrder, fetchProductsByIds }
 import { mapApiProductToStoreProduct } from '../utils/productMapping'
 import { hrefFor } from '../hooks/useHashRoute'
 import { formatCurrency } from '../utils/format'
+import { trackPurchase } from '../utils/analytics'
 import {
   CUSTOMER_CANCELLABLE,
   ORDER_STATUS_LABELS,
@@ -39,6 +40,16 @@ export default function OrderDetailPage({ orderId, currentUser, onRequireLogin, 
       cancelled = true
     }
   }, [userId, orderId, requestKey])
+
+  // GA4 purchase (Bảng 2.6): COD khi đơn vừa được ghi nhận; VNPay chỉ khi máy chủ đã xác nhận đã thanh toán
+  // (IPN/return đã kiểm tra chữ ký). trackPurchase tự chống gửi trùng theo mã đơn.
+  const loadedOrder = state.order
+  useEffect(() => {
+    if (!loadedOrder || Number(loadedOrder.id) !== Number(orderId)) return
+    const codPlaced = loadedOrder.PaymentMethod === 'cod' && isNew
+    const vnpayPaid = loadedOrder.PaymentMethod === 'vnpay' && loadedOrder.PaymentStatus === 'paid' && Boolean(paymentResult)
+    if (codPlaced || vnpayPaid) trackPurchase(loadedOrder)
+  }, [loadedOrder, orderId, isNew, paymentResult])
 
   if (!userId) {
     return <LoginRequired onRequireLogin={onRequireLogin} />

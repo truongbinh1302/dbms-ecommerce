@@ -96,7 +96,7 @@ const vnpayReturn = async (req, res) => {
       return status === 200 ? success(res, data, message) : error(res, message, status);
     }
     const target = orderId ? `/don-hang/${orderId}` : '/don-hang';
-    return res.redirect(302, `${config.clientUrl}/#${target}?ket-qua=${encodeURIComponent(result)}`);
+    return res.redirect(302, `${config.clientUrl}${target}?ket-qua=${encodeURIComponent(result)}`);
   };
 
   try {
@@ -143,7 +143,7 @@ const vnpayReturn = async (req, res) => {
     });
   } catch (err) {
     if (wantsJson) return error(res, err.message);
-    return res.redirect(302, `${config.clientUrl}/#/don-hang?ket-qua=loi`);
+    return res.redirect(302, `${config.clientUrl}/don-hang?ket-qua=loi`);
   }
 };
 
